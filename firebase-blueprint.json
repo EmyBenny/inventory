@@ -1,0 +1,759 @@
+{
+  "entities": {
+    "Business": {
+      "title": "Business",
+      "description": "Business owner organization profile, branding, tax settings, and authorized signature for receipts and invoices.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the business owner."
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Registered company or shop name."
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Short business tagline shown on receipts and invoices."
+        },
+        "registrationNumber": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Business registration, Tax ID, VAT, or TIN number."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Official business billing email."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Official business phone number."
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Business website or social handle."
+        },
+        "headquartersAddress": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Primary business address."
+        },
+        "currencySymbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8,
+          "description": "Currency symbol used across prices and invoices."
+        },
+        "taxRatePct": {
+          "type": "number",
+          "description": "Default sales tax or VAT percentage."
+        },
+        "invoicePrefix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Prefix for generated invoice numbers."
+        },
+        "receiptPrefix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Prefix for generated receipt numbers."
+        },
+        "paymentTerms": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Standard invoice payment terms."
+        },
+        "warrantyNote": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Warranty and return policy printed on receipts/invoices."
+        },
+        "footerNote": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Closing message on customer documents."
+        },
+        "logoDataUrl": {
+          "type": "string",
+          "maxLength": 80000,
+          "description": "Compressed square logo data URL or empty string."
+        },
+        "signaturePath": {
+          "type": "string",
+          "maxLength": 20000,
+          "description": "Vector SVG path string of the authorized signature."
+        },
+        "signatoryName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Full name of the authorized signatory."
+        },
+        "signatoryTitle": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Title of the authorized signatory."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "companyName",
+        "tagline",
+        "registrationNumber",
+        "email",
+        "phone",
+        "website",
+        "headquartersAddress",
+        "currencySymbol",
+        "taxRatePct",
+        "invoicePrefix",
+        "receiptPrefix",
+        "paymentTerms",
+        "warrantyNote",
+        "footerNote",
+        "logoDataUrl",
+        "signaturePath",
+        "signatoryName",
+        "signatoryTitle",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Store": {
+      "title": "Store",
+      "description": "A physical retail shop location synchronized in real time.",
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owning business tenant ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Display name of the retail location."
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Short uppercase store code."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Street address of the shop."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "description": "Shop contact phone number."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the retail location is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["businessId", "name", "code", "address", "phone", "active", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Master catalog item for phones, computers, accessories, and repair parts.",
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owning business tenant ID."
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9\\-_]+$",
+          "description": "Stock Keeping Unit identifier."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Product name and model."
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Manufacturer or brand name."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["smartphones", "laptops", "tablets", "accessories", "parts"],
+          "description": "Hardware product category."
+        },
+        "specs": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Short hardware specification summary."
+        },
+        "costPrice": {
+          "type": "number",
+          "description": "Wholesale acquisition unit cost."
+        },
+        "sellingPrice": {
+          "type": "number",
+          "description": "Retail selling unit price."
+        },
+        "defaultLowStockThreshold": {
+          "type": "integer",
+          "description": "Default reorder alert threshold."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the product is active in the catalog."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["businessId", "sku", "name", "brand", "category", "specs", "costPrice", "sellingPrice", "defaultLowStockThreshold", "active", "createdAt", "updatedAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Real-time stock count for a specific product at a specific store location.",
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owning business tenant ID."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the store holding this stock."
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the catalog product."
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9\\-_]+$",
+          "description": "Denormalized SKU."
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Denormalized product name."
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Denormalized brand."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["smartphones", "laptops", "tablets", "accessories", "parts"],
+          "description": "Denormalized category."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Current on-hand unit count."
+        },
+        "lowStockThreshold": {
+          "type": "integer",
+          "description": "Store-specific low stock alert threshold."
+        },
+        "costPrice": {
+          "type": "number",
+          "description": "Unit cost price."
+        },
+        "sellingPrice": {
+          "type": "number",
+          "description": "Unit selling price."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the staff member who last updated stock."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last stock update."
+        }
+      },
+      "required": ["businessId", "storeId", "productId", "sku", "productName", "brand", "category", "quantity", "lowStockThreshold", "costPrice", "sellingPrice", "updatedByUid", "updatedAt"]
+    },
+    "StockTransaction": {
+      "title": "StockTransaction",
+      "description": "Immutable record of store inflow, sales outflow, or inter-store transfer.",
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owning business tenant ID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["inflow", "outflow", "transfer_in", "transfer_out"],
+          "description": "Movement direction."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Store where movement occurred."
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Store name snapshot."
+        },
+        "relatedStoreId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Counterpart store ID for transfers, or empty string."
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Catalog product ID."
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9\\-_]+$",
+          "description": "Product SKU snapshot."
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Product name snapshot."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["smartphones", "laptops", "tablets", "accessories", "parts"],
+          "description": "Product category snapshot."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Positive number of units moved."
+        },
+        "unitCost": {
+          "type": "number",
+          "description": "Unit cost at transaction time."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "Unit retail price at transaction time."
+        },
+        "taxAmount": {
+          "type": "number",
+          "description": "Sales tax applied to the transaction."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total revenue (outflow) or intake value (inflow)."
+        },
+        "grossProfit": {
+          "type": "number",
+          "description": "Gross profit for outflow transactions."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["card", "cash", "bank_transfer", "mobile_pay", "supplier_po", "internal_transfer"],
+          "description": "Settlement or intake method."
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Customer or buyer name for receipts and invoices."
+        },
+        "customerContact": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Customer phone or email."
+        },
+        "reference": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Receipt number, IMEI/serial, or supplier PO reference."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional transaction note."
+        },
+        "performedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the staff member performing the transaction."
+        },
+        "performedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the staff member."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the transaction."
+        }
+      },
+      "required": [
+        "businessId",
+        "type",
+        "storeId",
+        "storeName",
+        "relatedStoreId",
+        "productId",
+        "sku",
+        "productName",
+        "category",
+        "quantity",
+        "unitCost",
+        "unitPrice",
+        "taxAmount",
+        "totalAmount",
+        "grossProfit",
+        "paymentMethod",
+        "customerName",
+        "customerContact",
+        "reference",
+        "notes",
+        "performedByUid",
+        "performedByName",
+        "createdAt"
+      ]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Employee access control profile linked to a business tenant.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID."
+        },
+        "businessId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Business workspace ID."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Verified employee email."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Employee full name."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "manager", "associate"],
+          "description": "RBAC store role."
+        },
+        "assignedStoreIds": {
+          "type": "array",
+          "description": "Bounded list of store IDs this employee can access."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether employee access is approved and active."
+        },
+        "claimedInviteCode": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Invite code used to join, or empty string."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "businessId", "email", "displayName", "role", "assignedStoreIds", "active", "claimedInviteCode", "createdAt", "updatedAt"]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "One-time invite code created by a Business Owner to grant a specific role and store access.",
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Business workspace ID."
+        },
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Uppercase invite code."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["manager", "associate"],
+          "description": "Role granted upon claiming."
+        },
+        "assignedStoreIds": {
+          "type": "array",
+          "description": "Stores assigned upon claiming."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Intended employee name or note."
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID who generated the invite."
+        },
+        "used": {
+          "type": "boolean",
+          "description": "Whether the invite has been claimed."
+        },
+        "usedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of the staff member who claimed the invite, or empty string."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["businessId", "code", "role", "assignedStoreIds", "note", "createdByUid", "used", "usedByUid", "createdAt", "updatedAt"]
+    },
+    "BackupManifest": {
+      "title": "BackupManifest",
+      "description": "Metadata manifest for a cloud backup snapshot.",
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Business workspace ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Label for the cloud backup."
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of owner/manager who created the backup."
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Name of backup creator."
+        },
+        "storeCount": {
+          "type": "integer",
+          "description": "Number of stores backed up."
+        },
+        "productCount": {
+          "type": "integer",
+          "description": "Number of catalog products backed up."
+        },
+        "inventoryCount": {
+          "type": "integer",
+          "description": "Number of inventory records backed up."
+        },
+        "transactionCount": {
+          "type": "integer",
+          "description": "Number of transactions backed up."
+        },
+        "totalUnits": {
+          "type": "integer",
+          "description": "Total physical units across all stores at backup time."
+        },
+        "totalInventoryValue": {
+          "type": "number",
+          "description": "Total retail valuation at backup time."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["businessId", "title", "createdByUid", "createdByName", "storeCount", "productCount", "inventoryCount", "transactionCount", "totalUnits", "totalInventoryValue", "createdAt"]
+    },
+    "BackupRecord": {
+      "title": "BackupRecord",
+      "description": "Individual entity snapshot stored inside a cloud backup subcollection.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["store", "product", "inventory", "transaction"],
+          "description": "Original collection type."
+        },
+        "originalId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Original document ID."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Native Firestore map snapshot of the document."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": ["kind", "originalId", "payload", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/businesses/{businessId}": {
+      "schema": { "$ref": "#/entities/Business" },
+      "description": "Multi-tenant business workspaces, branding, logos, and authorized signatures."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/Store" },
+      "description": "Retail shop locations per business."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Master product catalog per business."
+    },
+    "/inventory/{inventoryId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Per-store real-time inventory quantities and thresholds."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/StockTransaction" },
+      "description": "Immutable inflow, sales outflow, and inter-store transfer ledger."
+    },
+    "/staff/{uid}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Employee accounts, roles, and store access per business."
+    },
+    "/invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Business Owner generated one-time staff invite codes."
+    },
+    "/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupManifest" },
+      "description": "Cloud backup snapshot manifests."
+    },
+    "/backups/{backupId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/BackupRecord" },
+      "description": "Native document snapshots under a cloud backup manifest."
+    }
+  }
+}

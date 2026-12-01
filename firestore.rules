@@ -1,0 +1,450 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function hasStaffDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/staff/$(request.auth.uid));
+    }
+
+    function staffDoc() {
+      return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data;
+    }
+
+    function isActiveMemberOf(businessId) {
+      return hasStaffDoc()
+        && staffDoc().active == true
+        && staffDoc().businessId == businessId;
+    }
+
+    function isBusinessOwner(businessId) {
+      return isActiveMemberOf(businessId) && staffDoc().role == 'owner';
+    }
+
+    function isBusinessManager(businessId) {
+      return isActiveMemberOf(businessId) && (staffDoc().role == 'owner' || staffDoc().role == 'manager');
+    }
+
+    function canAccessStore(businessId, storeId) {
+      return isBusinessOwner(businessId)
+        || (isActiveMemberOf(businessId) && (storeId in staffDoc().assignedStoreIds));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidBusiness(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'companyName', 'tagline', 'registrationNumber', 'email', 'phone',
+          'website', 'headquartersAddress', 'currencySymbol', 'taxRatePct', 'invoicePrefix',
+          'receiptPrefix', 'paymentTerms', 'warrantyNote', 'footerNote', 'logoDataUrl',
+          'signaturePath', 'signatoryName', 'signatoryTitle', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'companyName', 'tagline', 'registrationNumber', 'email', 'phone',
+          'website', 'headquartersAddress', 'currencySymbol', 'taxRatePct', 'invoicePrefix',
+          'receiptPrefix', 'paymentTerms', 'warrantyNote', 'footerNote', 'logoDataUrl',
+          'signaturePath', 'signatoryName', 'signatoryTitle', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 100
+        && data.tagline is string && data.tagline.size() <= 120
+        && data.registrationNumber is string && data.registrationNumber.size() <= 60
+        && data.email is string && data.email.size() <= 120
+        && data.phone is string && data.phone.size() <= 40
+        && data.website is string && data.website.size() <= 120
+        && data.headquartersAddress is string && data.headquartersAddress.size() <= 180
+        && data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 8
+        && (data.taxRatePct is int || data.taxRatePct is float) && data.taxRatePct >= 0 && data.taxRatePct <= 50
+        && data.invoicePrefix is string && data.invoicePrefix.size() >= 1 && data.invoicePrefix.size() <= 12 && data.invoicePrefix.matches('^[A-Z0-9\\-]+$')
+        && data.receiptPrefix is string && data.receiptPrefix.size() >= 1 && data.receiptPrefix.size() <= 12 && data.receiptPrefix.matches('^[A-Z0-9\\-]+$')
+        && data.paymentTerms is string && data.paymentTerms.size() <= 120
+        && data.warrantyNote is string && data.warrantyNote.size() <= 240
+        && data.footerNote is string && data.footerNote.size() <= 200
+        && data.logoDataUrl is string && data.logoDataUrl.size() <= 80000
+        && data.signaturePath is string && data.signaturePath.size() <= 20000
+        && data.signatoryName is string && data.signatoryName.size() <= 80
+        && data.signatoryTitle is string && data.signatoryTitle.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStore(data) {
+      return data.keys().hasAll(['businessId', 'name', 'code', 'address', 'phone', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['businessId', 'name', 'code', 'address', 'phone', 'active', 'createdAt', 'updatedAt'])
+        && isValidId(data.businessId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 16 && data.code.matches('^[A-Z0-9\\-]+$')
+        && data.address is string && data.address.size() >= 2 && data.address.size() <= 160
+        && data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 32
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['businessId', 'sku', 'name', 'brand', 'category', 'specs', 'costPrice', 'sellingPrice', 'defaultLowStockThreshold', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['businessId', 'sku', 'name', 'brand', 'category', 'specs', 'costPrice', 'sellingPrice', 'defaultLowStockThreshold', 'active', 'createdAt', 'updatedAt'])
+        && isValidId(data.businessId)
+        && data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 40 && data.sku.matches('^[A-Z0-9\\-_]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60
+        && data.category in ['smartphones', 'laptops', 'tablets', 'accessories', 'parts']
+        && data.specs is string && data.specs.size() <= 160
+        && (data.costPrice is int || data.costPrice is float) && data.costPrice >= 0 && data.costPrice <= 1000000
+        && (data.sellingPrice is int || data.sellingPrice is float) && data.sellingPrice >= 0 && data.sellingPrice <= 1000000
+        && data.defaultLowStockThreshold is int && data.defaultLowStockThreshold >= 0 && data.defaultLowStockThreshold <= 10000
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInventory(data) {
+      return data.keys().hasAll(['businessId', 'storeId', 'productId', 'sku', 'productName', 'brand', 'category', 'quantity', 'lowStockThreshold', 'costPrice', 'sellingPrice', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['businessId', 'storeId', 'productId', 'sku', 'productName', 'brand', 'category', 'quantity', 'lowStockThreshold', 'costPrice', 'sellingPrice', 'updatedByUid', 'updatedAt'])
+        && isValidId(data.businessId)
+        && isValidId(data.storeId)
+        && isValidId(data.productId)
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
+        && data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 40 && data.sku.matches('^[A-Z0-9\\-_]+$')
+        && data.productName is string && data.productName.size() >= 2 && data.productName.size() <= 120
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60
+        && data.category in ['smartphones', 'laptops', 'tablets', 'accessories', 'parts']
+        && data.quantity is int && data.quantity >= 0 && data.quantity <= 1000000
+        && data.lowStockThreshold is int && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 10000
+        && (data.costPrice is int || data.costPrice is float) && data.costPrice >= 0 && data.costPrice <= 1000000
+        && (data.sellingPrice is int || data.sellingPrice is float) && data.sellingPrice >= 0 && data.sellingPrice <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+          'businessId', 'type', 'storeId', 'storeName', 'relatedStoreId', 'productId', 'sku',
+          'productName', 'category', 'quantity', 'unitCost', 'unitPrice', 'taxAmount', 'totalAmount',
+          'grossProfit', 'paymentMethod', 'customerName', 'customerContact', 'reference', 'notes',
+          'performedByUid', 'performedByName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'businessId', 'type', 'storeId', 'storeName', 'relatedStoreId', 'productId', 'sku',
+          'productName', 'category', 'quantity', 'unitCost', 'unitPrice', 'taxAmount', 'totalAmount',
+          'grossProfit', 'paymentMethod', 'customerName', 'customerContact', 'reference', 'notes',
+          'performedByUid', 'performedByName', 'createdAt'
+        ])
+        && isValidId(data.businessId)
+        && data.type in ['inflow', 'outflow', 'transfer_in', 'transfer_out']
+        && isValidId(data.storeId)
+        && data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 80
+        && data.relatedStoreId is string && data.relatedStoreId.size() <= 128
+        && isValidId(data.productId)
+        && data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 40 && data.sku.matches('^[A-Z0-9\\-_]+$')
+        && data.productName is string && data.productName.size() >= 2 && data.productName.size() <= 120
+        && data.category in ['smartphones', 'laptops', 'tablets', 'accessories', 'parts']
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 100000
+        && (data.unitCost is int || data.unitCost is float) && data.unitCost >= 0 && data.unitCost <= 1000000
+        && (data.unitPrice is int || data.unitPrice is float) && data.unitPrice >= 0 && data.unitPrice <= 1000000
+        && (data.taxAmount is int || data.taxAmount is float) && data.taxAmount >= 0 && data.taxAmount <= 10000000
+        && (data.totalAmount is int || data.totalAmount is float) && data.totalAmount >= 0 && data.totalAmount <= 100000000
+        && (data.grossProfit is int || data.grossProfit is float) && data.grossProfit >= -10000000 && data.grossProfit <= 100000000
+        && data.paymentMethod in ['card', 'cash', 'bank_transfer', 'mobile_pay', 'supplier_po', 'internal_transfer']
+        && data.customerName is string && data.customerName.size() <= 80
+        && data.customerContact is string && data.customerContact.size() <= 100
+        && data.reference is string && data.reference.size() <= 80
+        && data.notes is string && data.notes.size() <= 240
+        && isValidId(data.performedByUid)
+        && data.performedByUid == request.auth.uid
+        && data.performedByName is string && data.performedByName.size() >= 1 && data.performedByName.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStaff(data) {
+      return data.keys().hasAll(['uid', 'businessId', 'email', 'displayName', 'role', 'assignedStoreIds', 'active', 'claimedInviteCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'businessId', 'email', 'displayName', 'role', 'assignedStoreIds', 'active', 'claimedInviteCode', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidId(data.businessId)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role in ['owner', 'manager', 'associate']
+        && data.assignedStoreIds is list && data.assignedStoreIds.size() <= 20 && (data.assignedStoreIds.size() == 0 || data.assignedStoreIds[0] is string)
+        && data.active is bool
+        && data.claimedInviteCode is string && data.claimedInviteCode.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvite(data) {
+      return data.keys().hasAll(['businessId', 'code', 'role', 'assignedStoreIds', 'note', 'createdByUid', 'used', 'usedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['businessId', 'code', 'role', 'assignedStoreIds', 'note', 'createdByUid', 'used', 'usedByUid', 'createdAt', 'updatedAt'])
+        && isValidId(data.businessId)
+        && data.code is string && data.code.size() >= 4 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9\\-]+$')
+        && data.role in ['manager', 'associate']
+        && data.assignedStoreIds is list && data.assignedStoreIds.size() <= 20 && (data.assignedStoreIds.size() == 0 || data.assignedStoreIds[0] is string)
+        && data.note is string && data.note.size() <= 120
+        && isValidId(data.createdByUid)
+        && data.used is bool
+        && data.usedByUid is string && data.usedByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBackupManifest(data) {
+      return data.keys().hasAll(['businessId', 'title', 'createdByUid', 'createdByName', 'storeCount', 'productCount', 'inventoryCount', 'transactionCount', 'totalUnits', 'totalInventoryValue', 'createdAt'])
+        && data.keys().hasOnly(['businessId', 'title', 'createdByUid', 'createdByName', 'storeCount', 'productCount', 'inventoryCount', 'transactionCount', 'totalUnits', 'totalInventoryValue', 'createdAt'])
+        && isValidId(data.businessId)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && isValidId(data.createdByUid)
+        && data.createdByUid == request.auth.uid
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80
+        && data.storeCount is int && data.storeCount >= 0 && data.storeCount <= 1000
+        && data.productCount is int && data.productCount >= 0 && data.productCount <= 50000
+        && data.inventoryCount is int && data.inventoryCount >= 0 && data.inventoryCount <= 100000
+        && data.transactionCount is int && data.transactionCount >= 0 && data.transactionCount <= 500000
+        && data.totalUnits is int && data.totalUnits >= 0 && data.totalUnits <= 100000000
+        && (data.totalInventoryValue is int || data.totalInventoryValue is float) && data.totalInventoryValue >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBackupRecord(data) {
+      return data.keys().hasAll(['kind', 'originalId', 'payload', 'createdAt'])
+        && data.keys().hasOnly(['kind', 'originalId', 'payload', 'createdAt'])
+        && data.kind in ['store', 'product', 'inventory', 'transaction']
+        && isValidId(data.originalId)
+        && data.payload is map
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules (Strict Business Tenant Isolation) ---
+
+    match /businesses/{businessId} {
+      allow get: if isValidId(businessId) && isActiveMemberOf(businessId);
+      allow list: if isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(businessId)
+        && isSignedIn()
+        && isValidBusiness(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(businessId)
+        && isBusinessOwner(businessId)
+        && isValidBusiness(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /stores/{storeId} {
+      allow get: if isValidId(storeId) && isActiveMemberOf(existing().businessId);
+      allow list: if isSignedIn() && isActiveMemberOf(existing().businessId);
+      allow create: if isValidId(storeId)
+        && isValidStore(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isBusinessOwner(incoming().businessId);
+      allow update: if isValidId(storeId)
+        && isValidStore(incoming())
+        && incoming().businessId == existing().businessId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'address', 'phone', 'active', 'updatedAt'])
+        && isBusinessOwner(existing().businessId);
+      allow delete: if isValidId(storeId) && isBusinessOwner(existing().businessId);
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId) && isActiveMemberOf(existing().businessId);
+      allow list: if isSignedIn() && isActiveMemberOf(existing().businessId);
+      allow create: if isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isBusinessManager(incoming().businessId);
+      allow update: if isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().businessId == existing().businessId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'name', 'brand', 'category', 'specs', 'costPrice', 'sellingPrice', 'defaultLowStockThreshold', 'active', 'updatedAt'])
+        && isBusinessManager(existing().businessId);
+      allow delete: if isValidId(productId) && isBusinessOwner(existing().businessId);
+    }
+
+    match /inventory/{inventoryId} {
+      allow get: if isValidId(inventoryId) && canAccessStore(existing().businessId, existing().storeId);
+      allow list: if isSignedIn() && (isBusinessOwner(existing().businessId) || (isActiveMemberOf(existing().businessId) && (existing().storeId in staffDoc().assignedStoreIds)));
+      allow create: if isValidId(inventoryId)
+        && isValidInventory(incoming())
+        && incoming().updatedAt == request.time
+        && (exists(/databases/$(database)/documents/stores/$(incoming().storeId)) || existsAfter(/databases/$(database)/documents/stores/$(incoming().storeId)))
+        && (exists(/databases/$(database)/documents/products/$(incoming().productId)) || existsAfter(/databases/$(database)/documents/products/$(incoming().productId)))
+        && isBusinessManager(incoming().businessId)
+        && canAccessStore(incoming().businessId, incoming().storeId);
+      allow update: if isValidId(inventoryId)
+        && isValidInventory(incoming())
+        && incoming().businessId == existing().businessId
+        && incoming().storeId == existing().storeId
+        && incoming().productId == existing().productId
+        && incoming().updatedAt == request.time
+        && canAccessStore(existing().businessId, existing().storeId)
+        && (
+          (isBusinessManager(existing().businessId) && incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'productName', 'brand', 'category', 'quantity', 'lowStockThreshold', 'costPrice', 'sellingPrice', 'updatedByUid', 'updatedAt']))
+          ||
+          (isActiveMemberOf(existing().businessId) && incoming().quantity < existing().quantity && incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'updatedByUid', 'updatedAt']))
+        );
+      allow delete: if isValidId(inventoryId) && isBusinessOwner(existing().businessId);
+    }
+
+    match /transactions/{txId} {
+      allow get: if isValidId(txId) && (isBusinessManager(existing().businessId) || canAccessStore(existing().businessId, existing().storeId));
+      allow list: if isSignedIn() && (isBusinessManager(existing().businessId) || (isActiveMemberOf(existing().businessId) && (existing().storeId in staffDoc().assignedStoreIds)));
+      allow create: if isValidId(txId)
+        && isValidTransaction(incoming())
+        && incoming().createdAt == request.time
+        && (exists(/databases/$(database)/documents/stores/$(incoming().storeId)) || existsAfter(/databases/$(database)/documents/stores/$(incoming().storeId)))
+        && (exists(/databases/$(database)/documents/products/$(incoming().productId)) || existsAfter(/databases/$(database)/documents/products/$(incoming().productId)))
+        && canAccessStore(incoming().businessId, incoming().storeId)
+        && (
+          isBusinessManager(incoming().businessId)
+          ||
+          (isActiveMemberOf(incoming().businessId) && incoming().type == 'outflow')
+        );
+      allow update: if false;
+      allow delete: if isValidId(txId) && isBusinessOwner(existing().businessId);
+    }
+
+    match /staff/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (uid == request.auth.uid || isBusinessOwner(existing().businessId));
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isBusinessOwner(existing().businessId));
+      allow create: if isValidId(uid)
+        && isSignedIn()
+        && isValidStaff(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          // Self-registration as new Business Owner (must create business doc atomically in same batch)
+          (
+            uid == request.auth.uid
+            && incoming().uid == request.auth.uid
+            && incoming().email == request.auth.token.email
+            && incoming().role == 'owner'
+            && incoming().active == true
+            && incoming().claimedInviteCode == ''
+            && existsAfter(/databases/$(database)/documents/businesses/$(incoming().businessId))
+            && getAfter(/databases/$(database)/documents/businesses/$(incoming().businessId)).data.ownerUid == request.auth.uid
+          )
+          ||
+          // Joining an existing business via valid unused invite code
+          (
+            uid == request.auth.uid
+            && incoming().uid == request.auth.uid
+            && incoming().email == request.auth.token.email
+            && incoming().active == true
+            && isValidId(incoming().claimedInviteCode)
+            && get(/databases/$(database)/documents/invites/$(incoming().claimedInviteCode)).data.used == false
+            && getAfter(/databases/$(database)/documents/invites/$(incoming().claimedInviteCode)).data.used == true
+            && getAfter(/databases/$(database)/documents/invites/$(incoming().claimedInviteCode)).data.usedByUid == request.auth.uid
+            && incoming().businessId == get(/databases/$(database)/documents/invites/$(incoming().claimedInviteCode)).data.businessId
+            && incoming().role == get(/databases/$(database)/documents/invites/$(incoming().claimedInviteCode)).data.role
+            && incoming().assignedStoreIds == get(/databases/$(database)/documents/invites/$(incoming().claimedInviteCode)).data.assignedStoreIds
+          )
+        );
+      allow update: if isValidId(uid)
+        && isSignedIn()
+        && isValidStaff(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isBusinessOwner(existing().businessId) && incoming().businessId == existing().businessId && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'assignedStoreIds', 'active', 'updatedAt']))
+          ||
+          (uid == request.auth.uid && incoming().businessId == existing().businessId && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+          ||
+          (
+            uid == request.auth.uid
+            && !('businessId' in existing())
+            && incoming().role == 'owner'
+            && incoming().active == true
+            && existsAfter(/databases/$(database)/documents/businesses/$(incoming().businessId))
+            && getAfter(/databases/$(database)/documents/businesses/$(incoming().businessId)).data.ownerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['businessId', 'role', 'assignedStoreIds', 'active', 'claimedInviteCode', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(uid) && isBusinessOwner(existing().businessId) && uid != request.auth.uid;
+    }
+
+    match /invites/{inviteCode} {
+      allow get: if isValidId(inviteCode) && isSignedIn();
+      allow list: if isSignedIn() && isBusinessOwner(existing().businessId);
+      allow create: if isValidId(inviteCode)
+        && isValidInvite(incoming())
+        && isBusinessOwner(incoming().businessId)
+        && incoming().code == inviteCode
+        && incoming().createdByUid == request.auth.uid
+        && incoming().used == false
+        && incoming().usedByUid == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(inviteCode)
+        && isSignedIn()
+        && isValidInvite(incoming())
+        && existing().used == false
+        && incoming().used == true
+        && incoming().usedByUid == request.auth.uid
+        && incoming().businessId == existing().businessId
+        && incoming().code == existing().code
+        && incoming().role == existing().role
+        && incoming().assignedStoreIds == existing().assignedStoreIds
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['used', 'usedByUid', 'updatedAt'])
+        && getAfter(/databases/$(database)/documents/staff/$(request.auth.uid)).data.businessId == existing().businessId
+        && getAfter(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == existing().role
+        && getAfter(/databases/$(database)/documents/staff/$(request.auth.uid)).data.active == true;
+      allow delete: if isValidId(inviteCode) && isBusinessOwner(existing().businessId);
+    }
+
+    match /backups/{backupId} {
+      allow get: if isValidId(backupId) && isBusinessManager(existing().businessId);
+      allow list: if isSignedIn() && isBusinessManager(existing().businessId);
+      allow create: if isValidId(backupId)
+        && isValidBackupManifest(incoming())
+        && isBusinessManager(incoming().businessId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(backupId) && isBusinessOwner(existing().businessId);
+
+      match /records/{recordId} {
+        allow get: if isValidId(backupId) && isValidId(recordId) && exists(/databases/$(database)/documents/backups/$(backupId)) && isBusinessManager(get(/databases/$(database)/documents/backups/$(backupId)).data.businessId);
+        allow list: if isValidId(backupId) && exists(/databases/$(database)/documents/backups/$(backupId)) && isBusinessManager(get(/databases/$(database)/documents/backups/$(backupId)).data.businessId);
+        allow create: if isValidId(backupId)
+          && isValidId(recordId)
+          && (exists(/databases/$(database)/documents/backups/$(backupId)) || existsAfter(/databases/$(database)/documents/backups/$(backupId)))
+          && isBusinessManager(getAfter(/databases/$(database)/documents/backups/$(backupId)).data.businessId)
+          && isValidBackupRecord(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(backupId) && isValidId(recordId) && exists(/databases/$(database)/documents/backups/$(backupId)) && isBusinessOwner(get(/databases/$(database)/documents/backups/$(backupId)).data.businessId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Techne Ledger",
+  "description": "Multi-location phone and computer shop inventory, POS inflow/outflow tracking, automated low-stock alerts, daily revenue reports, staff RBAC, cloud backups, and CSV accounting exports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
